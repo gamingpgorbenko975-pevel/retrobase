@@ -1,0 +1,1059 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="RETROBASE — ретро-терминал активации купонов: сканирование, шифр, анкета.">
+<meta name="theme-color" content="#051008">
+<title>RETROBASE — Активация купона</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23051008'/%3E%3Ctext x='8' y='12.5' font-family='monospace' font-size='11' font-weight='700' text-anchor='middle' fill='%233aff7e'%3ER%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* ============ RETROBASE · CRT TERMINAL ============ */
+  :root {
+    --ph: #3aff7e;
+    --ph-bright: #c9ffdd;
+    --ph-dim: #1e8a4a;
+    --ph-glow: rgba(58, 255, 126, .45);
+    --ph-04: rgba(58, 255, 126, .04);
+    --ph-07: rgba(58, 255, 126, .07);
+    --ph-10: rgba(58, 255, 126, .10);
+    --ph-14: rgba(58, 255, 126, .14);
+    --screen-solid: #050f09;
+    --screen-bg: radial-gradient(130% 110% at 50% 0%, #0a1f12 0%, #050f09 55%, #030a06 100%);
+    --panel: rgba(58, 255, 126, .03);
+    --line: #12452a;
+    --line-strong: #1e7a45;
+    --txt: #a9d9b9;
+    --txt-bright: #eafff1;
+    --dim: #5f9c78;
+    --on-ph: #03130a;
+    --okc: #49ff8b;   --ok-bg: rgba(73, 255, 139, .08);  --ok-line: rgba(73, 255, 139, .5);
+    --warn: #ffb02e;  --warn-bg: rgba(255, 176, 46, .08); --warn-line: rgba(255, 176, 46, .5);
+    --err: #ff5568;   --err-bg: rgba(255, 85, 104, .08);  --err-line: rgba(255, 85, 104, .55);
+    --info: #3fd9ff;  --info-bg: rgba(63, 217, 255, .08); --info-line: rgba(63, 217, 255, .5);
+    --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+    --pixel: "Press Start 2P", var(--mono);
+    color-scheme: dark;
+  }
+  html[data-phosphor="amber"] {
+    --ph: #ffb43a;
+    --ph-bright: #ffe4ae;
+    --ph-dim: #8a5f14;
+    --ph-glow: rgba(255, 180, 58, .45);
+    --ph-04: rgba(255, 180, 58, .04);
+    --ph-07: rgba(255, 180, 58, .07);
+    --ph-10: rgba(255, 180, 58, .10);
+    --ph-14: rgba(255, 180, 58, .14);
+    --screen-solid: #0d0903;
+    --screen-bg: radial-gradient(130% 110% at 50% 0%, #201505 0%, #0d0903 55%, #080502 100%);
+    --panel: rgba(255, 180, 58, .03);
+    --line: #453110;
+    --line-strong: #7a5a1e;
+    --txt: #d9c49b;
+    --txt-bright: #fff3dc;
+    --dim: #9c8354;
+    --on-ph: #170e02;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: #050705;
+    color: var(--txt);
+    font: 16px/1.5 var(--mono);
+    display: flex;
+    justify-content: center;
+    padding: clamp(12px, 3vw, 42px) clamp(8px, 2.5vw, 32px);
+    overflow-x: hidden;
+  }
+  ::selection { background: var(--ph); color: var(--on-ph); }
+  :focus-visible { outline: 2px dashed var(--ph); outline-offset: 2px; }
+  * { scrollbar-width: thin; scrollbar-color: var(--ph-dim) #060a07; }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: #060a07; }
+  ::-webkit-scrollbar-thumb { background: var(--ph-dim); border: 2px solid #060a07; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--ph); }
+
+  /* ---- room behind the monitor ---- */
+  .glow, .floor, .grain { position: fixed; pointer-events: none; }
+  .glow { inset: 0; z-index: 0; background: radial-gradient(60% 50% at 50% 10%, var(--ph-07), transparent 70%); }
+  .floor {
+    left: -20%; right: -20%; bottom: -14%; height: 48%; z-index: 0; opacity: .5;
+    background-image: linear-gradient(var(--ph-07) 1px, transparent 1px), linear-gradient(90deg, var(--ph-07) 1px, transparent 1px);
+    background-size: 44px 44px;
+    transform: perspective(620px) rotateX(62deg);
+    transform-origin: top;
+    -webkit-mask-image: linear-gradient(180deg, transparent, #000 35%);
+    mask-image: linear-gradient(180deg, transparent, #000 35%);
+    animation: floorMove 12s linear infinite;
+  }
+  @keyframes floorMove { to { background-position: 0 44px, 0 0; } }
+  .grain {
+    inset: 0; z-index: 3; opacity: .05; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+  }
+
+  /* ---- monitor bezel ---- */
+  .monitor {
+    position: relative; z-index: 1;
+    width: min(1100px, 100%);
+    align-self: flex-start;
+    padding: 16px 16px 12px;
+    border-radius: 28px;
+    border: 1px solid #2c322c;
+    background: linear-gradient(160deg, #242924, #151815 40%, #0e100e);
+    box-shadow: 0 34px 90px -22px rgba(0, 0, 0, .85), 0 0 70px var(--ph-07), inset 0 1px 0 rgba(255, 255, 255, .05);
+  }
+  .bezel-top, .bezel-bottom { display: flex; align-items: center; justify-content: space-between; gap: .9rem; flex-wrap: wrap; }
+  .bezel-top { padding: .15rem .6rem .7rem; }
+  .bezel-bottom { padding: .75rem .6rem .1rem; }
+  .emboss {
+    font: 700 .62rem var(--mono); letter-spacing: .24em; color: #586058; text-transform: uppercase;
+    text-shadow: 0 1px 0 rgba(0, 0, 0, .85), 0 -1px 0 rgba(255, 255, 255, .05);
+  }
+  .emboss .tm { font-size: .5rem; vertical-align: super; }
+  .bezel-right { display: flex; align-items: center; gap: .7rem; }
+  .led { width: 10px; height: 10px; border-radius: 50%; background: var(--ph); box-shadow: 0 0 10px var(--ph-glow), 0 0 3px var(--ph); }
+  .monitor.off .led { background: var(--warn); box-shadow: 0 0 10px rgba(255, 176, 46, .6); animation: blink 1.3s steps(1) infinite; }
+  .power {
+    min-height: 0; width: 2.35rem; height: 2.35rem; padding: 0; border-radius: 50%;
+    border: 2px solid #343b34; color: var(--ph); font-size: 1rem; line-height: 1;
+    background: radial-gradient(circle at 35% 30%, #2d342d, #141714);
+    box-shadow: inset 0 2px 5px rgba(0, 0, 0, .65), 0 0 0 3px #0b0d0b;
+    text-shadow: 0 0 8px var(--ph-glow);
+  }
+  .power:hover { color: var(--ph-bright); box-shadow: inset 0 2px 5px rgba(0, 0, 0, .65), 0 0 0 3px #0b0d0b, 0 0 14px var(--ph-glow); transform: none; }
+  .knob-group { display: flex; align-items: center; gap: .65rem; }
+  .knob-group input[type="range"] { width: 110px; margin: 0; accent-color: var(--ph); height: 1rem; padding: 0; border: 0; background: none; box-shadow: none; }
+  .knob { width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #313831, #101310); border: 1px solid #3a413a; position: relative; }
+  .knob::after { content: ""; position: absolute; left: 50%; top: 2px; width: 2px; height: 6px; background: #060806; transform: translateX(-50%) rotate(38deg); transform-origin: 50% 7px; }
+  .knob.k2::after { transform: translateX(-50%) rotate(-30deg); }
+  .speaker { width: 92px; height: 20px; border-radius: 3px; opacity: .85; background: repeating-linear-gradient(90deg, #0a0c0a 0 3px, #1e231e 3px 6px); }
+
+  /* ---- the screen ---- */
+  .screen { position: relative; border-radius: 18px; background: var(--screen-bg); border: 1px solid #0a120c; }
+  .screen::after {
+    content: "● STANDBY"; position: absolute; inset: 0; z-index: 35; display: grid; place-items: center;
+    font: 600 .7rem var(--mono); letter-spacing: .4em; color: var(--warn); opacity: 0; pointer-events: none;
+    text-shadow: 0 0 10px rgba(255, 176, 46, .5);
+  }
+  .monitor.off .screen::after { opacity: 1; animation: blink 1.4s steps(1) infinite; }
+  .screen-inner { min-height: 620px; display: flex; flex-direction: column; filter: brightness(var(--bright, 1)); }
+  .monitor:not(.off) .screen-inner { animation: crtOn .5s ease-out; }
+  .monitor.off .screen-inner { animation: crtOff .38s cubic-bezier(.7, 0, .9, .4) forwards; pointer-events: none; }
+  @keyframes crtOn {
+    0% { transform: scale(.6, .004); opacity: 0; filter: brightness(3); }
+    45% { transform: scale(1, .012); opacity: 1; filter: brightness(2.2); }
+    100% { transform: scale(1, 1); filter: brightness(var(--bright, 1)); }
+  }
+  @keyframes crtOff {
+    0% { transform: scale(1, 1); opacity: 1; filter: brightness(var(--bright, 1)); }
+    55% { transform: scale(1, .008); opacity: 1; filter: brightness(2.6); }
+    100% { transform: scale(0, .003); opacity: 0; }
+  }
+  body.konami .monitor:not(.off) .screen-inner { animation: hueParade 2.5s linear infinite; }
+  @keyframes hueParade {
+    from { filter: brightness(var(--bright, 1)) hue-rotate(0deg); }
+    to { filter: brightness(var(--bright, 1)) hue-rotate(360deg); }
+  }
+
+  /* CRT overlays */
+  .fx { position: absolute; inset: 0; z-index: 50; border-radius: inherit; pointer-events: none; overflow: hidden; }
+  .fx-grille {
+    background-image:
+      repeating-linear-gradient(0deg, rgba(0, 0, 0, .24) 0 1px, transparent 1px 3px),
+      repeating-linear-gradient(90deg, rgba(255, 0, 60, .022) 0 1px, rgba(0, 255, 120, .022) 1px 2px, rgba(0, 120, 255, .022) 2px 3px);
+  }
+  .fx-beam::before {
+    content: ""; position: absolute; left: 0; right: 0; height: 140px; top: -25%;
+    background: linear-gradient(180deg, transparent, var(--ph-04), transparent);
+    animation: beam 8s linear infinite;
+  }
+  @keyframes beam { to { top: 112%; } }
+  .fx-flicker { background: var(--ph); opacity: .014; animation: flicker 4.2s steps(1) infinite; }
+  @keyframes flicker {
+    0%, 100% { opacity: .014; } 7% { opacity: .026; } 9% { opacity: .01; }
+    31% { opacity: .022; } 33% { opacity: .014; } 64% { opacity: .03; } 66% { opacity: .012; }
+  }
+  .fx-vignette {
+    background: radial-gradient(120% 100% at 50% 45%, transparent 58%, rgba(0, 0, 0, .5) 100%);
+    box-shadow: inset 0 0 90px rgba(0, 0, 0, .55);
+  }
+  .fx-vignette::before {
+    content: ""; position: absolute; inset: 0;
+    background: radial-gradient(45% 22% at 30% 6%, rgba(255, 255, 255, .045), transparent 70%);
+  }
+
+  /* ---- top bar ---- */
+  .topbar {
+    position: sticky; top: 0; z-index: 40;
+    display: flex; align-items: center; gap: .7rem;
+    padding: .6rem .95rem;
+    background: var(--screen-solid);
+    border-bottom: 1px solid var(--line);
+    border-radius: 17px 17px 0 0;
+  }
+  .tb-brand { font: 400 .58rem var(--pixel); color: var(--ph); text-shadow: 0 0 10px var(--ph-glow); letter-spacing: .08em; }
+  .tb-sub { font-size: .6rem; letter-spacing: .26em; color: var(--dim); }
+  .tb-spacer { flex: 1; }
+  .mini {
+    min-height: 1.95rem; padding: .25rem .6rem; font-size: .6rem; letter-spacing: .12em;
+    box-shadow: 2px 2px 0 rgba(0, 0, 0, .55); white-space: nowrap;
+  }
+
+  /* ---- content ---- */
+  .content { flex: 1; padding: 1.15rem 1.25rem 1.6rem; }
+  .masthead { margin-bottom: 1.25rem; }
+  .mast-top { font-size: .6rem; letter-spacing: .3em; color: var(--dim); margin-bottom: .8rem; }
+  .logo {
+    margin: 0; font: 400 clamp(1.3rem, 4.6vw, 2.55rem)/1.2 var(--pixel);
+    color: var(--ph-bright); letter-spacing: .05em; word-break: keep-all;
+    text-shadow: 0 0 14px var(--ph-glow), 2px 0 0 rgba(255, 60, 90, .32), -2px 0 0 rgba(60, 200, 255, .32);
+    animation: glitch 7s steps(1) infinite;
+  }
+  @keyframes glitch {
+    0%, 91%, 100% { transform: none; }
+    92% { transform: translate(-2px, 1px) skewX(-4deg); text-shadow: 0 0 14px var(--ph-glow), 4px 0 0 rgba(255, 60, 90, .5), -4px 0 0 rgba(60, 200, 255, .5); }
+    94% { transform: translate(2px, -1px); }
+    96% { transform: none; }
+  }
+  .cursor { display: inline-block; width: .5em; height: .9em; margin-left: .25em; background: var(--ph); box-shadow: 0 0 12px var(--ph-glow); animation: blink 1s steps(1) infinite; vertical-align: baseline; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .tagline { margin: .85rem 0 0; font-size: .68rem; letter-spacing: .2em; color: var(--dim); }
+
+  /* steps */
+  #steps {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+    list-style: none; padding: 0; margin: 0 0 1rem;
+    font: 600 .7rem var(--mono); letter-spacing: .14em; color: var(--dim);
+  }
+  #steps li { border: 1px solid var(--line); padding: .55rem .6rem; background: var(--ph-04); position: relative; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #steps li.now { background: var(--ph); border-color: var(--ph-bright); color: var(--on-ph); box-shadow: 0 0 18px var(--ph-glow); }
+  #steps li.now::after { content: "◄"; position: absolute; right: .5rem; animation: blink 1s steps(1) infinite; }
+  #steps li.past { color: var(--ph); border-color: var(--ph-dim); }
+  #steps li.past::after { content: "✓"; position: absolute; right: .5rem; }
+
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 1rem; align-items: start; }
+  .side { display: grid; gap: 1rem; }
+
+  /* terminal windows */
+  .win {
+    border: 1px solid var(--line); background: var(--panel); min-width: 0;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, .4), inset 0 0 26px rgba(0, 0, 0, .25);
+  }
+  .win-bar {
+    display: flex; justify-content: space-between; align-items: center; gap: .5rem;
+    padding: .5rem .8rem; border-bottom: 1px solid var(--line); background: var(--ph-07);
+    font-size: .64rem; font-weight: 600; letter-spacing: .18em; color: var(--ph); text-transform: uppercase;
+  }
+  .dots { display: flex; gap: 5px; }
+  .dots i { width: 8px; height: 8px; border: 1px solid var(--ph-dim); }
+  .dots i:first-child { background: var(--ph-dim); }
+  .win-body { padding: 1.15rem 1.15rem 1.3rem; }
+
+  h2 { margin: 0; font: 700 1.02rem/1.35 var(--mono); color: var(--ph-bright); letter-spacing: .03em; text-shadow: 0 0 8px var(--ph-glow); }
+  h2::before { content: "▸ "; color: var(--ph); }
+  .muted { color: var(--dim); font-size: .82rem; margin: .3rem 0 0; }
+  .stack > * + * { margin-top: .95rem; }
+  hr { border: 0; border-top: 1px dashed var(--line-strong); margin: 1.3rem 0; opacity: .6; }
+
+  /* buttons */
+  button, .btn {
+    font: 700 .8rem var(--mono); letter-spacing: .1em; text-transform: uppercase;
+    min-height: 2.9rem; padding: .6rem 1rem; cursor: pointer; text-align: center;
+    background: transparent; color: var(--ph); border: 1px solid var(--ph-dim); border-radius: 0;
+    box-shadow: 3px 3px 0 rgba(0, 0, 0, .55);
+    transition: transform .1s, box-shadow .1s, background .12s, color .12s, border-color .12s;
+  }
+  button:hover:not(:disabled), .btn:hover {
+    background: var(--ph-10); border-color: var(--ph); transform: translate(-1px, -1px);
+    box-shadow: 4px 4px 0 rgba(0, 0, 0, .55), 0 0 14px var(--ph-glow);
+  }
+  button:active:not(:disabled), .btn:active { transform: translate(2px, 2px); box-shadow: 0 0 0 rgba(0, 0, 0, .5); }
+  button:disabled { opacity: .4; cursor: not-allowed; }
+  .primary {
+    width: 100%; background: var(--ph); border-color: var(--ph-bright); color: var(--on-ph);
+    box-shadow: 3px 3px 0 rgba(0, 0, 0, .55), 0 0 22px var(--ph-glow);
+  }
+  .primary::before { content: "▶ "; }
+  .primary:hover:not(:disabled) { background: var(--ph); filter: brightness(1.1); }
+  .primary:disabled::after { content: " ▌"; animation: blink 1s steps(1) infinite; }
+  .dark { background: var(--ph-14); border-color: var(--ph); color: var(--ph-bright); }
+  .link { border-color: transparent; box-shadow: none; color: var(--dim); text-decoration: underline dashed; width: 100%; }
+  .link:hover:not(:disabled) { background: transparent; box-shadow: none; color: var(--ph); transform: none; }
+  label.btn { display: flex; align-items: center; justify-content: center; margin: 0; font-size: .8rem; letter-spacing: .1em; color: var(--ph); font-weight: 700; }
+  label.btn::before { content: "▤ "; letter-spacing: 0; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: .55rem; }
+
+  /* fields */
+  label { display: block; font-size: .68rem; font-weight: 600; text-transform: uppercase; letter-spacing: .16em; color: var(--dim); }
+  input, textarea {
+    display: block; width: 100%; margin-top: .35rem;
+    font: 500 1rem var(--mono); letter-spacing: normal; text-transform: none;
+    color: var(--txt-bright); caret-color: var(--ph);
+    background: rgba(0, 0, 0, .4); border: 1px solid var(--line-strong); border-radius: 0;
+    padding: .62rem .8rem; outline: 0;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  input::placeholder, textarea::placeholder { color: var(--ph-dim); opacity: .55; }
+  input:focus, textarea:focus { border-color: var(--ph); box-shadow: 0 0 0 1px var(--ph), 0 0 18px var(--ph-glow); }
+  textarea { resize: vertical; }
+  #number, #code {
+    text-align: center; font-size: 1.32rem; letter-spacing: .22em;
+    color: var(--ph-bright); text-shadow: 0 0 8px var(--ph-glow);
+  }
+  #code { text-transform: uppercase; }
+  #counter { color: var(--ph); }
+  #cells { display: flex; gap: 4px; margin-top: .55rem; }
+  #cells i { flex: 1; height: 10px; border: 1px solid var(--line-strong); background: rgba(0, 0, 0, .35); transition: background .1s; }
+  #cells i.on { background: var(--ph); border-color: var(--ph); box-shadow: 0 0 8px var(--ph-glow); }
+  #cells.over i.on { background: var(--warn); border-color: var(--warn); box-shadow: 0 0 8px rgba(255, 176, 46, .5); }
+  .check { display: flex; gap: .7rem; align-items: flex-start; text-transform: none; font-size: .82rem; font-weight: 500; letter-spacing: normal; color: var(--txt); line-height: 1.45; }
+  .check input { width: 1.2rem; height: 1.2rem; margin: .1rem 0 0; flex: none; accent-color: var(--ph); padding: 0; box-shadow: none; }
+
+  /* notes */
+  .note {
+    border: 1px solid var(--warn-line); background: var(--warn-bg); color: var(--warn);
+    padding: .7rem .9rem; font-size: .82rem; font-weight: 600; margin: 0 0 1rem;
+    overflow-wrap: anywhere; box-shadow: inset 3px 0 0 var(--warn);
+  }
+  .stack .note, form .note { margin-bottom: 0; }
+  .note::before { font-weight: 700; letter-spacing: .12em; margin-right: .55em; }
+  .note.warn::before { content: "[WARN]"; }
+  .note.error { border-color: var(--err-line); background: var(--err-bg); color: var(--err); box-shadow: inset 3px 0 0 var(--err); }
+  .note.error::before { content: "[СБОЙ]"; }
+  .note.ok { border-color: var(--ok-line); background: var(--ok-bg); color: var(--okc); box-shadow: inset 3px 0 0 var(--okc); }
+  .note.ok::before { content: "[ OK ]"; }
+  .note.info { border-color: var(--info-line); background: var(--info-bg); color: var(--info); box-shadow: inset 3px 0 0 var(--info); }
+  .note.info::before { content: "[INFO]"; }
+
+  /* camera */
+  #camera .view { position: relative; aspect-ratio: 4/3; overflow: hidden; background: #000; border: 1px solid var(--ph-dim); }
+  #camera video { width: 100%; height: 100%; object-fit: cover; filter: contrast(1.05) saturate(.85); }
+  #camera .frame {
+    position: absolute; left: 7%; width: 86%; top: 35%; height: 30%;
+    border: 1px solid var(--ph); box-shadow: 0 0 0 999px rgba(0, 0, 0, .5);
+  }
+  #camera .frame::before, #camera .frame::after { content: ""; position: absolute; width: 14px; height: 14px; border: 2px solid var(--ph-bright); }
+  #camera .frame::before { top: -2px; left: -2px; border-right: 0; border-bottom: 0; }
+  #camera .frame::after { bottom: -2px; right: -2px; border-left: 0; border-top: 0; }
+  .frame .scan { position: absolute; left: 2%; right: 2%; height: 2px; background: var(--ph); box-shadow: 0 0 10px var(--ph); opacity: .85; animation: scanY 2.1s ease-in-out infinite alternate; }
+  @keyframes scanY { from { top: 6%; } to { top: 92%; } }
+  .live { position: absolute; top: 8px; left: 10px; z-index: 2; font-size: .6rem; font-weight: 700; letter-spacing: .24em; color: var(--err); text-shadow: 0 0 8px rgba(255, 85, 104, .6); animation: blink 1.2s steps(1) infinite; }
+  .status::before {
+    content: ""; display: inline-block; width: .6em; height: .6em; margin-right: .55em;
+    border: 2px solid var(--ph); border-right-color: transparent; vertical-align: baseline;
+    animation: spin .8s steps(8) infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .chips { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .chips button { min-height: 0; box-shadow: none; padding: .3rem .65rem; font-size: .78rem; letter-spacing: .08em; font-weight: 500; }
+  .chips button::before { content: "["; color: var(--dim); margin-right: .3em; }
+  .chips button::after { content: "]"; color: var(--dim); margin-left: .3em; }
+
+  /* done */
+  .done-badge {
+    width: 68px; height: 68px; display: grid; place-items: center;
+    border: 2px solid var(--ph); color: var(--ph); font-size: 2rem; font-weight: 700;
+    text-shadow: 0 0 14px var(--ph-glow); box-shadow: 0 0 24px var(--ph-glow), inset 0 0 14px var(--ph-10);
+    animation: pulse 1.6s ease-in-out infinite;
+  }
+  @keyframes pulse { 50% { box-shadow: 0 0 40px var(--ph-glow), inset 0 0 20px var(--ph-14); } }
+  .pixel-line { font: 400 .68rem var(--pixel); color: var(--ph); letter-spacing: .1em; margin: 0; text-shadow: 0 0 10px var(--ph-glow); }
+  #doneText { color: var(--txt); font-size: .9rem; margin: 0; overflow-wrap: anywhere; }
+
+  /* side panels */
+  .mon pre { margin: 0 0 .9rem; font: 500 .62rem/1.3 var(--mono); color: var(--ph-dim); text-shadow: 0 0 6px var(--ph-04); overflow: hidden; }
+  .mon-row { display: grid; grid-template-columns: 40px 1fr 38px; gap: 8px; align-items: center; font-size: .62rem; letter-spacing: .12em; color: var(--dim); margin-top: .5rem; }
+  .mon-row b { font-weight: 600; color: var(--txt); text-align: right; }
+  .bar { height: 10px; border: 1px solid var(--line-strong); background: rgba(0, 0, 0, .4); position: relative; }
+  .bar i { position: absolute; top: 1px; bottom: 1px; left: 1px; width: 40%; transition: width .6s steps(12); }
+  .bar.cpu i { background: repeating-linear-gradient(90deg, var(--ph) 0 4px, transparent 4px 6px); box-shadow: 0 0 8px var(--ph-glow); }
+  .bar.mem i { background: repeating-linear-gradient(90deg, var(--info) 0 4px, transparent 4px 6px); box-shadow: 0 0 8px rgba(63, 217, 255, .4); }
+  .bar.net i { background: repeating-linear-gradient(90deg, var(--warn) 0 4px, transparent 4px 6px); box-shadow: 0 0 8px rgba(255, 176, 46, .4); }
+  #log { height: 188px; overflow-y: auto; padding-right: 4px; }
+  .log-line { font-size: .66rem; line-height: 1.6; color: var(--txt); overflow-wrap: anywhere; }
+  .log-line span { color: var(--dim); margin-right: .45em; }
+  .log-line.ok { color: var(--okc); }
+  .log-line.warn { color: var(--warn); }
+  .log-line.err { color: var(--err); }
+  .hint { font-size: .58rem; letter-spacing: .14em; color: var(--dim); opacity: .75; margin: .7rem 0 0; }
+
+  /* status bar */
+  .statusbar {
+    display: flex; flex-wrap: wrap; gap: .4rem 1.3rem; align-items: center;
+    padding: .55rem .95rem; border-top: 1px solid var(--line);
+    font-size: .6rem; letter-spacing: .18em; color: var(--dim); text-transform: uppercase;
+  }
+  .statusbar b { color: var(--ph); font-weight: 600; }
+  .sb-clock { margin-left: auto; color: var(--ph); text-shadow: 0 0 8px var(--ph-glow); }
+  .dot { display: inline-block; width: 8px; height: 8px; margin-right: .4em; background: var(--dim); }
+  .dot.on { background: var(--okc); box-shadow: 0 0 8px rgba(73, 255, 139, .6); }
+  .dot.off { background: var(--err); box-shadow: 0 0 8px rgba(255, 85, 104, .6); animation: blink 1.4s steps(1) infinite; }
+
+  /* boot */
+  #boot {
+    position: absolute; inset: 0; z-index: 45; border-radius: inherit; cursor: pointer;
+    background: var(--screen-solid); padding: 2rem 1.6rem;
+    font-size: .8rem; line-height: 1.9; color: var(--ph); text-shadow: 0 0 8px var(--ph-glow);
+    transition: opacity .4s;
+  }
+  #boot.bye { opacity: 0; }
+  #boot .skip { position: absolute; bottom: 1.2rem; left: 1.6rem; font-size: .6rem; letter-spacing: .2em; color: var(--dim); }
+
+  noscript div { position: fixed; inset: auto 0 0; z-index: 99; background: var(--warn); color: #1a1002; font: 700 .85rem var(--mono); text-align: center; padding: .8rem; }
+
+  @media (max-width: 1020px) {
+    .layout { grid-template-columns: 1fr; }
+    .side { grid-template-columns: 1fr 1fr; }
+    .screen-inner { min-height: 0; }
+  }
+  @media (max-width: 640px) {
+    .monitor { padding: 10px 10px 8px; border-radius: 20px; }
+    .content { padding: 1rem .85rem 1.3rem; }
+    .win-body { padding: 1rem .9rem 1.15rem; }
+    .side { grid-template-columns: 1fr; }
+    .speaker, .tb-sub, .sb-hide { display: none; }
+    #steps { font-size: .58rem; letter-spacing: .08em; }
+    #steps li { padding: .5rem .45rem; }
+    #steps li.now::after, #steps li.past::after { display: none; }
+    .tagline { letter-spacing: .12em; }
+    .knob { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    html { scroll-behavior: auto; }
+  }
+</style>
+<script>
+  try { const p = localStorage.getItem("rb-phosphor"); if (p) document.documentElement.dataset.phosphor = p; } catch (e) {}
+</script>
+</head>
+<body>
+<div class="glow" aria-hidden="true"></div>
+<div class="floor" aria-hidden="true"></div>
+<div class="grain" aria-hidden="true"></div>
+
+<main class="monitor" id="monitor">
+  <div class="bezel-top">
+    <span class="emboss">RETROBASE<span class="tm">®</span> INDUSTRIES</span>
+    <span class="bezel-right">
+      <i class="led" id="led" aria-hidden="true"></i>
+      <button type="button" class="power" id="powerBtn" title="Питание экрана" aria-pressed="false">⏻</button>
+    </span>
+  </div>
+
+  <div class="screen" id="screen">
+    <div class="screen-inner" id="screenInner">
+
+      <div class="topbar">
+        <span class="tb-brand">RETROBASE</span>
+        <span class="tb-sub">TERMINAL RB-13</span>
+        <span class="tb-spacer"></span>
+        <button type="button" class="mini" id="soundBtn" aria-pressed="true">ЗВУК:ВКЛ</button>
+        <button type="button" class="mini" id="phBtn" title="Переключить цвет фосфора">P1</button>
+      </div>
+
+      <div class="content">
+        <header class="masthead">
+          <div class="mast-top">RETROBASE INDUSTRIES © 1987 · СЕРИЯ RB · 640K RAM</div>
+          <h1 class="logo">RETROBASE<span class="cursor" aria-hidden="true"></span></h1>
+          <p class="tagline">ТЕРМИНАЛ АКТИВАЦИИ КУПОНОВ · ОДИН КУПОН — ОДНА АКТИВАЦИЯ</p>
+        </header>
+
+        <ol id="steps"><li>01 · КУПОН</li><li>02 · ШИФР</li><li>03 · АНКЕТА</li></ol>
+
+        <div class="layout">
+          <section class="win">
+            <div class="win-bar"><span>COUPON.EXE — Активация купона</span><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span></div>
+            <div class="win-body">
+              <p id="note" class="note" role="alert" hidden></p>
+
+              <div id="step-number">
+                <div class="stack">
+                  <div><h2>Отсканируйте купон</h2><p class="muted">Камерой, по фото или введите номер вручную.</p></div>
+                  <div class="row" id="scanButtons">
+                    <button type="button" class="dark" id="openCamera">Сканировать</button>
+                    <label class="btn">Фото купона<input type="file" id="photo" accept="image/*" hidden></label>
+                  </div>
+                  <div id="camera" class="stack" hidden>
+                    <div class="view">
+                      <video id="video" muted playsinline></video>
+                      <span class="live" aria-hidden="true">● LIVE</span>
+                      <div class="frame"><i class="scan" aria-hidden="true"></i></div>
+                    </div>
+                    <p class="muted">QR и штрих-код считаются сами. Номер цифрами — поместите в рамку и нажмите «Распознать».</p>
+                    <div class="row"><button type="button" class="dark" id="capture">Распознать цифры</button><button type="button" id="closeCamera">Закрыть</button></div>
+                  </div>
+                  <p id="status" class="muted status" role="status" hidden></p>
+                  <div id="chips" class="chips"></div>
+                </div>
+                <hr>
+                <form id="numberForm" class="stack">
+                  <label>Номер купона<input id="number" maxlength="200" autocomplete="off" spellcheck="false" placeholder="000000"></label>
+                  <button class="primary">Проверить купон</button>
+                </form>
+              </div>
+
+              <form id="step-code" class="stack" hidden>
+                <p class="note ok" id="found"></p>
+                <div><h2>Введите шифр из 13 символов</h2><p class="muted">После верного шифра купон считается активированным — повторно использовать его будет нельзя.</p></div>
+                <label><span id="counter">0 из 13</span><input id="code" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="•••••••••••••"></label>
+                <div id="cells" aria-hidden="true"></div>
+                <button class="primary" id="activate">Активировать купон</button>
+                <button type="button" class="link reset">Другой купон</button>
+              </form>
+
+              <form id="step-form" class="stack" hidden>
+                <p class="note ok" id="activated"></p>
+                <div><h2>Анкета</h2><p class="muted">Поля со звёздочкой обязательны.</p></div>
+                <div id="fields" class="stack"></div>
+                <label>Комментарий<textarea name="comment" rows="3" maxlength="1000"></textarea></label>
+                <label class="check"><input type="checkbox" name="consent" required>Я согласен(на) на обработку персональных данных</label>
+                <button class="primary">Отправить анкету</button>
+                <button type="button" class="link reset">Заполнить позже / другой купон</button>
+              </form>
+
+              <div id="step-done" class="stack" hidden>
+                <div class="done-badge" aria-hidden="true">✓</div>
+                <h2>Готово! ✓</h2>
+                <p class="pixel-line">MISSION COMPLETE</p>
+                <p id="doneText"></p>
+                <button type="button" class="dark reset" style="width:100%">Следующий купон</button>
+              </div>
+            </div>
+          </section>
+
+          <aside class="side">
+            <section class="win">
+              <div class="win-bar"><span>SYS.MONITOR</span><span aria-hidden="true">▮▮▯</span></div>
+              <div class="win-body mon">
+<pre aria-hidden="true">▌▌│▌││▌▌│▌│▌▌││▌│▌▌│▌
+RB-13 · COUPON SYSTEM</pre>
+                <div class="mon-row"><span>CPU</span><span class="bar cpu"><i id="cpuBar"></i></span><b id="cpuVal">34%</b></div>
+                <div class="mon-row"><span>ОЗУ</span><span class="bar mem"><i id="memBar"></i></span><b id="memVal">52%</b></div>
+                <div class="mon-row"><span>СЕТЬ</span><span class="bar net"><i id="netBar"></i></span><b id="netVal">18%</b></div>
+                <div class="mon-row"><span>ВРЕМЯ</span><span style="letter-spacing:.2em">АПТАЙМ СЕССИИ</span><b id="uptime">00:00</b></div>
+              </div>
+            </section>
+            <section class="win">
+              <div class="win-bar"><span>EVENT.LOG</span><span id="logCount">000</span></div>
+              <div class="win-body">
+                <div id="log" aria-live="polite"></div>
+                <p class="hint">СЕКРЕТ: ↑↑↓↓←→←→BA</p>
+              </div>
+            </section>
+          </aside>
+        </div>
+      </div>
+
+      <div class="statusbar">
+        <span><i class="dot" id="linkDot" aria-hidden="true"></i>LINK: <b id="linkText">…</b></span>
+        <span id="phState">ФОСФОР P1</span>
+        <span class="sb-hide">РАЗВЁРТКА 60Hz</span>
+        <span class="sb-clock" id="clock">00:00:00</span>
+      </div>
+    </div>
+
+    <div id="boot" aria-hidden="true"></div>
+    <div class="fx fx-grille" aria-hidden="true"></div>
+    <div class="fx fx-beam" aria-hidden="true"></div>
+    <div class="fx fx-flicker" aria-hidden="true"></div>
+    <div class="fx fx-vignette" aria-hidden="true"></div>
+  </div>
+
+  <div class="bezel-bottom">
+    <div class="knob-group">
+      <span class="emboss">ЯРКОСТЬ</span>
+      <input type="range" id="bright" min="70" max="115" value="100" aria-label="Яркость экрана">
+      <span class="knob" aria-hidden="true"></span>
+      <span class="knob k2" aria-hidden="true"></span>
+    </div>
+    <div class="speaker" aria-hidden="true"></div>
+    <span class="emboss">MODEL RB-13 · 2400 BAUD · GITHUB PAGES READY</span>
+  </div>
+</main>
+
+<noscript><div>Для работы терминала RETROBASE необходим JavaScript.</div></noscript>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@zxing/browser@0.1.5/umd/zxing-browser.min.js"></script>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+
+/* ================= RETRO UI · звук ================= */
+const Snd = {
+  ctx: null,
+  on: (() => { try { return localStorage.getItem("rb-sound") !== "0"; } catch { return true; } })(),
+  ensure() {
+    if (!this.ctx) { try { const AC = window.AudioContext || window.webkitAudioContext; if (AC) this.ctx = new AC(); } catch {} }
+    if (this.ctx && this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
+  },
+  tone(freq, dur = .06, type = "square", gain = .03, delay = 0) {
+    if (!this.on || !this.ctx || this.ctx.state !== "running") return;
+    const t = this.ctx.currentTime + delay;
+    const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(gain, t);
+    g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g); g.connect(this.ctx.destination);
+    o.start(t); o.stop(t + dur + .03);
+  },
+  click() { this.tone(900, .045, "square", .022); },
+  tick() { this.tone(1500, .018, "square", .01); },
+  soft() { this.tone(740, .06, "square", .02); this.tone(988, .07, "square", .02, .07); },
+  step() { this.tone(520, .05, "square", .02); this.tone(780, .06, "square", .02, .06); },
+  ok() { [523, 659, 784, 1046].forEach((f, i) => this.tone(f, .1, "square", .028, i * .08)); },
+  err() { this.tone(170, .16, "sawtooth", .035); this.tone(115, .2, "sawtooth", .03, .06); }
+};
+document.addEventListener("pointerdown", (e) => {
+  Snd.ensure();
+  if (e.target instanceof Element && e.target.closest("button, label.btn")) Snd.click();
+}, { passive: true });
+document.addEventListener("keydown", (e) => {
+  Snd.ensure();
+  if ((e.target.id === "code" || e.target.id === "number") && e.key.length === 1) Snd.tick();
+});
+
+/* ================= RETRO UI · журнал ================= */
+let logTotal = 0;
+function log(text, tone) {
+  const box = $("log"); if (!box) return;
+  const line = document.createElement("div");
+  line.className = "log-line" + (tone ? " " + tone : "");
+  const t = new Date();
+  const ts = document.createElement("span");
+  ts.textContent = [t.getHours(), t.getMinutes(), t.getSeconds()].map((n) => String(n).padStart(2, "0")).join(":");
+  line.append(ts, document.createTextNode(String(text)));
+  box.append(line);
+  while (box.children.length > 60) box.firstChild.remove();
+  box.scrollTop = box.scrollHeight;
+  $("logCount").textContent = String(++logTotal).padStart(3, "0");
+}
+
+/* ================= исходная логика (без изменений поведения) ================= */
+const CODE_LENGTH = 13;
+const STORAGE_KEY = "coupon-pending";
+let number = "", token = "";
+const normalizeCode = (s) => s.replace(/\s+/g, "").toUpperCase();
+function normalizeNumber(raw) {
+  let v = raw.trim();
+  if (/^https?:\/\//i.test(v)) {
+    try {
+      const u = new URL(v);
+      v = u.searchParams.get("coupon") || u.searchParams.get("n") || u.pathname.split("/").filter(Boolean).pop() || v;
+    } catch {}
+  }
+  return v.replace(/\s+/g, "").replace(/^[№#]+/, "").toUpperCase();
+}
+/* ---------- сервер ---------- */
+async function api(action, data) {
+  log("ЗАПРОС → " + action.toUpperCase());
+  let response;
+  try {
+    // text/plain — чтобы браузер не делал предварительный CORS-запрос, который Apps Script не поддерживает
+    response = await fetch(window.API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action, ...data }),
+    });
+  } catch {
+    log("СВЯЗЬ: НЕТ ОТВЕТА", "err");
+    throw new Error("Нет связи с сервером. Проверьте интернет и адрес в config.js.");
+  }
+  const reply = await response.json().catch(() => null);
+  if (!reply) throw new Error("Сервер ответил неверно. Проверьте, что в Apps Script доступ открыт «Все».");
+  log("ОТВЕТ ← " + String(reply.status || "?").toUpperCase(), reply.status === "ok" || reply.status === "resume" ? "ok" : "warn");
+  if (reply.status === "error") throw Object.assign(new Error(reply.message), { expired: reply.expired });
+  return reply;
+}
+/* ---------- экраны ---------- */
+function note(text, tone = "error") {
+  $("note").textContent = text || "";
+  $("note").className = "note " + tone;
+  $("note").hidden = !text;
+  if (text) { if (tone === "ok" || tone === "info") Snd.soft(); else Snd.err(); }
+}
+function show(step) {
+  const names = ["number", "code", "form", "done"];
+  names.forEach((n) => ($("step-" + n).hidden = n !== step));
+  const active = names.indexOf(step);
+  [...$("steps").children].forEach((li, i) => (li.className = i < active ? "past" : i === active ? "now" : ""));
+  $("found").textContent = "Купон № " + number + " есть в списке ✓";
+  $("activated").textContent = "Купон № " + number + " активирован ✓";
+  $("activated").hidden = false;
+  if (step === "code") { $("code").value = ""; updateCounter(); $("code").focus(); }
+  log("ЭТАП → " + { number: "КУПОН", code: "ШИФР", form: "АНКЕТА", done: "ЗАВЕРШЕНО" }[step]);
+  if (step === "done") Snd.ok(); else Snd.step();
+}
+function refusal(r) {
+  if (r.status === "not_found") return note("Купон № " + r.number + " не найден в списке.");
+  if (r.status === "activated") return note("Купон № " + r.number + " уже активирован. Повторно использовать его нельзя.");
+  if (r.status === "locked") return note("Слишком много неверных шифров. Купон заблокирован на " + r.minutes + " мин.", "warn");
+  note("Неверный шифр. Осталось попыток: " + r.attemptsLeft + ".", "warn");
+}
+// Активации, по которым анкета ещё не отправлена, — их можно дозаполнить на этом же устройстве.
+function readPending() {
+  try { const v = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); return Array.isArray(v) ? v : []; }
+  catch { return []; }
+}
+function writePending(num, key) {
+  try {
+    const rest = readPending().filter((p) => p.number !== num);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(key ? [...rest, { number: num, token: key }] : rest));
+  } catch {}
+}
+async function busy(form, task) {
+  const button = form.querySelector(".primary");
+  const label = button.textContent;
+  button.disabled = true;
+  button.textContent = "Подождите…";
+  note("");
+  try { await task(); } catch (e) { note(e.message); log("СБОЙ: " + e.message, "err"); }
+  button.disabled = false;
+  button.textContent = label;
+  updateCounter();
+}
+function checkNumber(value) {
+  number = normalizeNumber(value);
+  $("number").value = number;
+  if (!number) return note("Отсканируйте купон или введите его номер.", "warn");
+  log("ВВОД: № " + number);
+  busy($("numberForm"), async () => {
+    const saved = readPending().find((p) => p.number === number);
+    const r = await api("check", { number, token: saved && saved.token });
+    if (r.status === "ok") show("code");
+    else if (r.status === "resume") { token = saved.token; show("form"); }
+    else refusal(r);
+  });
+}
+$("numberForm").onsubmit = (e) => { e.preventDefault(); checkNumber($("number").value); };
+function updateCounter() {
+  const length = normalizeCode($("code").value).length;
+  $("counter").textContent = length + " из " + CODE_LENGTH;
+  $("activate").disabled = length !== CODE_LENGTH;
+  cells.forEach((c, i) => c.classList.toggle("on", i < length));
+  $("cells").classList.toggle("over", length > CODE_LENGTH);
+}
+$("code").oninput = updateCounter;
+$("step-code").onsubmit = (e) => {
+  e.preventDefault();
+  busy(e.target, async () => {
+    const r = await api("activate", { number, code: normalizeCode($("code").value) });
+    if (r.status === "ok") { token = r.token; writePending(number, token); Snd.ok(); show("form"); return; }
+    if (r.status !== "wrong_code") show("number");
+    $("code").value = "";
+    refusal(r);
+  });
+};
+const FIELDS = [
+  ["lastName", "Фамилия *", "text", "family-name", true, 100],
+  ["firstName", "Имя *", "text", "given-name", true, 100],
+  ["middleName", "Отчество", "text", "additional-name", false, 100],
+  ["birthDate", "Дата рождения", "date", "bday", false, 10],
+  ["phone", "Телефон *", "tel", "tel", true, 30],
+  ["email", "Email *", "email", "email", true, 120],
+  ["city", "Город", "text", "address-level2", false, 100],
+  ["address", "Адрес", "text", "street-address", false, 300],
+];
+for (const [name, title, type, autocomplete, required, max] of FIELDS) {
+  const label = document.createElement("label");
+  const input = Object.assign(document.createElement("input"), { name, type, autocomplete, required, maxLength: max });
+  label.append(title, input);
+  $("fields").append(label);
+}
+$("step-form").onsubmit = (e) => {
+  e.preventDefault();
+  const data = Object.fromEntries(new FormData(e.target));
+  busy(e.target, async () => {
+    try {
+      await api("submit", { ...data, consent: data.consent === "on", token });
+    } catch (error) {
+      if (error.expired) writePending(number);
+      throw error;
+    }
+    writePending(number);
+    e.target.reset();
+    log("АНКЕТА: ПРИНЯТА", "ok");
+    $("doneText").textContent = "Купон № " + number + " активирован, анкета принята.";
+    show("done");
+  });
+};
+document.querySelectorAll(".reset").forEach((b) => (b.onclick = () => {
+  number = token = "";
+  $("number").value = "";
+  $("chips").replaceChildren();
+  $("step-form").reset();
+  note("");
+  log("СБРОС: НОВАЯ СЕССИЯ");
+  history.replaceState(null, "", location.pathname);
+  show("number");
+}));
+/* ---------- сканер ---------- */
+let controls = null, cameraRun = 0, worker = null;
+const createReader = () => new ZXingBrowser.BrowserMultiFormatReader(new Map([[3 /* TRY_HARDER */, true]]));
+function status(text) { $("status").textContent = text; $("status").hidden = !text; }
+function closeCamera() {
+  cameraRun++;
+  if (controls) controls.stop();
+  controls = null;
+  $("camera").hidden = true;
+  $("scanButtons").hidden = false;
+}
+function scanned(value) {
+  log("СКАН: " + String(value).slice(0, 48), "ok");
+  closeCamera();
+  $("chips").replaceChildren();
+  checkNumber(value);
+}
+$("openCamera").onclick = async () => {
+  note("");
+  log("КАМЕРА: ВКЛЮЧЕНИЕ…");
+  $("camera").hidden = false;
+  $("scanButtons").hidden = true;
+  const run = ++cameraRun;
+  try {
+    const started = await createReader().decodeFromConstraints(
+      { video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } } },
+      $("video"),
+      (result) => { if (result && run === cameraRun) scanned(result.getText()); },
+    );
+    if (run === cameraRun) controls = started; else started.stop();
+  } catch {
+    if (run !== cameraRun) return;
+    closeCamera();
+    log("КАМЕРА: НЕДОСТУПНА", "warn");
+    note("Камера недоступна. Разрешите доступ, загрузите фото купона или введите номер вручную.", "warn");
+  }
+};
+$("closeCamera").onclick = closeCamera;
+function drawToCanvas(source, sx, sy, sw, sh, width) {
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(width);
+  canvas.height = Math.round((width * sh) / sw);
+  canvas.getContext("2d").drawImage(source, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+  return canvas;
+}
+function extractCandidates(text) {
+  const scores = new Map();
+  const add = (v, s) => scores.set(v, Math.max(s, scores.get(v) || 0));
+  for (const rawLine of text.toUpperCase().split(/\n+/)) {
+    let line = rawLine.trim();
+    if (/^[\d\s-]+$/.test(line)) line = line.replace(/\s+/g, "");
+    for (const t of line.match(/[A-ZА-ЯЁ0-9][A-ZА-ЯЁ0-9-]{2,}[A-ZА-ЯЁ0-9]/g) || []) {
+      const digits = t.replace(/\D/g, "").length;
+      if (digits < 3 || t.length > 64) continue;
+      const bare = t.match(/^NO?-?(\d{3,})$/); // знак «№» читается как N или NO
+      if (bare) add(bare[1], digits + 0.5);
+      add(t, digits);
+    }
+  }
+  return [...scores].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([v]) => v);
+}
+function loadScript(src) {
+  return new Promise((resolve, reject) => {
+    const script = Object.assign(document.createElement("script"), { src, onload: resolve, onerror: reject });
+    document.head.append(script);
+  });
+}
+async function readDigits(canvas, singleLine) {
+  status("Распознаю номер… первый раз это занимает чуть дольше");
+  note("");
+  try {
+    if (!window.Tesseract) await loadScript("https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js");
+    if (!worker) worker = await Tesseract.createWorker("eng");
+    await worker.setParameters({
+      tessedit_pageseg_mode: singleLine ? Tesseract.PSM.SINGLE_LINE : Tesseract.PSM.SPARSE_TEXT,
+      tessedit_char_whitelist: "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ-",
+    });
+    const found = extractCandidates((await worker.recognize(canvas)).data.text);
+    if (found.length) {
+      closeCamera();
+      $("number").value = found[0];
+      $("chips").replaceChildren(...(found.length > 1 ? found : []).map((v) =>
+        Object.assign(document.createElement("button"), { type: "button", textContent: v, onclick: () => ($("number").value = v) })));
+      note("Номер распознан. Сверьте его с купоном и нажмите «Проверить».", "info");
+    } else {
+      note("Номер не читается. Поднесите ближе, улучшите свет или введите номер вручную.", "warn");
+    }
+  } catch {
+    worker = null;
+    note("Не удалось запустить распознавание. Проверьте интернет или введите номер вручную.", "warn");
+  }
+  status("");
+}
+$("capture").onclick = () => {
+  const video = $("video");
+  if (!video.videoWidth) return;
+  const scale = Math.max(video.clientWidth / video.videoWidth, video.clientHeight / video.videoHeight);
+  const w = (video.clientWidth / scale) * 0.86, h = (video.clientHeight / scale) * 0.3;
+  readDigits(drawToCanvas(video, (video.videoWidth - w) / 2, (video.videoHeight - h) / 2, w, h, Math.min(1600, Math.max(1000, w))), true);
+};
+$("photo").onchange = async (event) => {
+  const file = event.target.files[0];
+  event.target.value = "";
+  if (!file) return;
+  note("");
+  log("ФОТО: " + String(file.name || "ИЗОБРАЖЕНИЕ").slice(0, 40));
+  let canvas;
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+    canvas = drawToCanvas(bitmap, 0, 0, bitmap.width, bitmap.height, bitmap.width * scale);
+  } catch {
+    return note("Не удалось открыть изображение. Попробуйте JPG или PNG.", "warn");
+  }
+  try {
+    scanned(createReader().decodeFromCanvas(canvas).getText());
+  } catch {
+    await readDigits(canvas, false); // штрих-кода нет — читаем напечатанный номер
+  }
+};
+
+/* ================= RETRO UI · панели и органы управления ================= */
+const cells = [];
+for (let i = 0; i < CODE_LENGTH; i++) { const c = document.createElement("i"); $("cells").append(c); cells.push(c); }
+updateCounter();
+
+function applyPhosphor(p, silent) {
+  document.documentElement.dataset.phosphor = p;
+  try { localStorage.setItem("rb-phosphor", p); } catch {}
+  $("phBtn").textContent = p === "amber" ? "P3" : "P1";
+  $("phState").textContent = p === "amber" ? "ФОСФОР P3 · ЯНТАРЬ" : "ФОСФОР P1 · ЗЕЛЁНЫЙ";
+  if (!silent) log(p === "amber" ? "ВИДЕО: ЯНТАРНЫЙ ФОСФОР P3" : "ВИДЕО: ЗЕЛЁНЫЙ ФОСФОР P1");
+}
+function applySound(silent) {
+  $("soundBtn").textContent = Snd.on ? "ЗВУК:ВКЛ" : "ЗВУК:ВЫКЛ";
+  $("soundBtn").setAttribute("aria-pressed", String(Snd.on));
+  try { localStorage.setItem("rb-sound", Snd.on ? "1" : "0"); } catch {}
+  if (!silent) log(Snd.on ? "АУДИО: ВКЛЮЧЕНО" : "АУДИО: ВЫКЛЮЧЕНО");
+}
+$("soundBtn").onclick = () => { Snd.on = !Snd.on; applySound(); if (Snd.on) { Snd.ensure(); Snd.soft(); } };
+$("phBtn").onclick = () => applyPhosphor(document.documentElement.dataset.phosphor === "amber" ? "green" : "amber");
+applyPhosphor(document.documentElement.dataset.phosphor === "amber" ? "amber" : "green", true);
+applySound(true);
+
+$("powerBtn").onclick = () => {
+  const off = $("monitor").classList.toggle("off");
+  $("screenInner").inert = off;
+  $("screenInner").setAttribute("aria-hidden", off ? "true" : "false");
+  $("powerBtn").setAttribute("aria-pressed", String(off));
+  log(off ? "ПИТАНИЕ: РЕЖИМ ОЖИДАНИЯ" : "ПИТАНИЕ: ЭКРАН ВКЛЮЧЁН");
+};
+$("bright").oninput = (e) => $("screen").style.setProperty("--bright", (e.target.value / 100).toFixed(2));
+
+/* часы и системный монитор */
+const bootTime = Date.now();
+let cpuV = 34, memV = 52, netV = 18;
+const drift = (v, min, max, step) => Math.max(min, Math.min(max, v + (Math.random() * 2 - 1) * step));
+setInterval(() => {
+  if (document.hidden) return;
+  const d = new Date();
+  $("clock").textContent = [d.getHours(), d.getMinutes(), d.getSeconds()].map((n) => String(n).padStart(2, "0")).join(":");
+  const up = Math.floor((Date.now() - bootTime) / 1000);
+  $("uptime").textContent = String(Math.floor(up / 60)).padStart(2, "0") + ":" + String(up % 60).padStart(2, "0");
+  cpuV = drift(cpuV, 8, 92, 14); memV = drift(memV, 38, 78, 5); netV = drift(netV, 4, 96, 26);
+  [["cpu", cpuV], ["mem", memV], ["net", netV]].forEach(([id, v]) => {
+    $(id + "Bar").style.width = v.toFixed(0) + "%";
+    $(id + "Val").textContent = v.toFixed(0) + "%";
+  });
+}, 1000);
+
+/* загрузочный экран BIOS */
+(function boot() {
+  const el = $("boot");
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let seen = false;
+  try { seen = sessionStorage.getItem("rb-boot") === "1"; } catch {}
+  if (reduced || seen) { el.hidden = true; return; }
+  try { sessionStorage.setItem("rb-boot", "1"); } catch {}
+  const lines = [
+    "RETROBASE BIOS v3.1 — (C) 1987 RETROBASE IND.",
+    "ОЗУ: 640K .................. OK",
+    "ВИДЕО: CRT / ФОСФОР ........ OK",
+    "МОДЕМ: 2400 БАУД ........... OK",
+    "МОДУЛЬ КУПОНОВ ............. OK",
+    "ЗАПУСК COUPON.EXE ...",
+    "READY._",
+  ];
+  const timers = [];
+  let done = false;
+  function finish() {
+    if (done) return;
+    done = true;
+    timers.forEach(clearTimeout);
+    document.removeEventListener("keydown", finish);
+    el.classList.add("bye");
+    setTimeout(() => (el.hidden = true), 420);
+  }
+  el.addEventListener("pointerdown", finish);
+  document.addEventListener("keydown", finish);
+  lines.forEach((text, i) => timers.push(setTimeout(() => {
+    const d = document.createElement("div");
+    d.textContent = text;
+    el.append(d);
+  }, 165 * i + 120)));
+  const hint = document.createElement("div");
+  hint.className = "skip";
+  hint.textContent = "НАЖМИТЕ, ЧТОБЫ ПРОПУСТИТЬ ▌";
+  el.append(hint);
+  timers.push(setTimeout(finish, 165 * lines.length + 700));
+})();
+
+/* секретный код */
+const KONAMI = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight", "b", "a"];
+let kIdx = 0, kTimer = null;
+document.addEventListener("keydown", (e) => {
+  if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) { kIdx = 0; return; }
+  const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  kIdx = k === KONAMI[kIdx] ? kIdx + 1 : (k === KONAMI[0] ? 1 : 0);
+  if (kIdx === KONAMI.length) {
+    kIdx = 0;
+    document.body.classList.add("konami");
+    log("СЕКРЕТНЫЙ РЕЖИМ: RGB-ПАРАД ★", "ok");
+    Snd.ok(); setTimeout(() => Snd.ok(), 420);
+    clearTimeout(kTimer);
+    kTimer = setTimeout(() => document.body.classList.remove("konami"), 8000);
+  }
+});
+
+/* ---------- запуск ---------- */
+(async () => {
+  show("number");
+  log("СИСТЕМА: RETROBASE TERMINAL RB-13 ЗАПУЩЕН", "ok");
+  const online = !!window.API_URL;
+  $("linkDot").className = "dot " + (online ? "on" : "off");
+  $("linkText").textContent = online ? "ONLINE" : "OFFLINE";
+  if (!window.API_URL) {
+    log("СВЯЗЬ: АДРЕС API НЕ ЗАДАН (config.js)", "warn");
+    note("Сайт ещё не подключён: вставьте адрес Google Apps Script в файл config.js (инструкция в README).", "warn");
+    $("numberForm").querySelector("button").disabled = true;
+    return;
+  }
+  log("СВЯЗЬ: КАНАЛ ГОТОВ");
+  const pending = readPending().pop();
+  if (pending) {
+    try {
+      const r = await api("check", pending);
+      if (r.status === "resume") {
+        number = pending.number;
+        token = pending.token;
+        show("form");
+        $("activated").hidden = true;
+        return note("Купон № " + number + " уже активирован на этом устройстве — осталось отправить анкету.", "info");
+      }
+      writePending(pending.number);
+    } catch {}
+  }
+  const fromUrl = new URLSearchParams(location.search).get("coupon");
+  if (fromUrl) { $("number").value = normalizeNumber(fromUrl); log("ССЫЛКА: НОМЕР ПОДСТАВЛЕН ИЗ URL"); }
+})();
+</script>
+</body>
+</html>
