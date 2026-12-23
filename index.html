@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#050a06" />
+    <meta
+      name="description"
+      content="RETROBASE — ретро-терминал активации купонов: сканирование, шифр из 13 символов и анкета в стиле старого CRT-монитора."
+    />
+    <title>RETROBASE — терминал активации купонов</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%23061007'/%3E%3Crect x='4' y='5' width='24' height='18' rx='2' fill='none' stroke='%2333ff66' stroke-width='2'/%3E%3Cpath d='M9 19V10h6a3 3 0 0 1 0 6H9m6 0 4 3' fill='none' stroke='%2333ff66' stroke-width='2'/%3E%3Crect x='11' y='26' width='10' height='2' fill='%2333ff66'/%3E%3C/svg%3E"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Press+Start+2P&display=swap"
+      rel="stylesheet"
+    />
+    <!-- Адрес Google Apps Script задаётся в config.js (лежит рядом с index.html) -->
+    <script src="./config.js"></script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>
+      <div style="font-family: monospace; color: #33ff66; background: #050a06; padding: 2rem">
+        RETROBASE: для работы терминала нужен JavaScript.
+      </div>
+    </noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
